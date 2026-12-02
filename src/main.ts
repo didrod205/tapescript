@@ -65,7 +65,7 @@ export default class TapescriptPlugin extends Plugin {
 		);
 
 		this.registerObsidianProtocolHandler("tapescript", (params) => {
-			const p = parseProtocolParams(params as unknown as Record<string, string>);
+			const p = parseProtocolParams(params);
 			if (!p) return;
 			const f = this.app.vault.getFileByPath(normalizePath(p.file));
 			if (!f) {
@@ -580,6 +580,14 @@ class TapescriptSettingTab extends PluginSettingTab {
 		super(app, plugin);
 	}
 
+	private async deactivate() {
+		const s = this.plugin.settings;
+		await deactivateLicense(s.licenseKey, s.instanceId);
+		s.licenseKey = s.instanceId = s.licenseEmail = s.licensePlan = "";
+		await this.plugin.saveSettings();
+		this.display();
+	}
+
 	display() {
 		const { containerEl } = this;
 		containerEl.empty();
@@ -611,7 +619,7 @@ class TapescriptSettingTab extends PluginSettingTab {
 			.setName("Skip interval")
 			.setDesc("Seconds the player jumps back or forward.")
 			.addDropdown((d) => {
-				[5, 10, 15, 30].forEach((n) => d.addOption(String(n), `${n} seconds`));
+				for (const n of [5, 10, 15, 30]) d.addOption(String(n), `${n} seconds`);
 				d.setValue(String(s.skipSeconds)).onChange((v) => {
 					s.skipSeconds = Number(v);
 					save();
@@ -624,7 +632,7 @@ class TapescriptSettingTab extends PluginSettingTab {
 			.setDesc("Leave on auto unless the language is often guessed wrong.")
 			.addDropdown((d) => {
 				const langs: [string, string][] = [["", "Auto-detect"], ["en", "English"], ["de", "German"], ["fr", "French"], ["es", "Spanish"], ["it", "Italian"], ["pt", "Portuguese"], ["nl", "Dutch"], ["pl", "Polish"], ["ru", "Russian"], ["uk", "Ukrainian"], ["tr", "Turkish"], ["ja", "Japanese"], ["ko", "Korean"], ["zh", "Chinese"], ["hi", "Hindi"], ["ar", "Arabic"]];
-				langs.forEach(([k, v]) => d.addOption(k, v));
+				for (const [k, v] of langs) d.addOption(k, v);
 				d.setValue(s.language).onChange((v) => {
 					s.language = v;
 					save();
@@ -651,12 +659,7 @@ class TapescriptSettingTab extends PluginSettingTab {
 				.setName("License key")
 				.setDesc(s.licenseKey.replace(/^(VT-\w{5})-.*$/, "$1-•••••-•••••-•••••"))
 				.addButton((b) =>
-					b.setButtonText("Deactivate on this device").onClick(async () => {
-						await deactivateLicense(s.licenseKey, s.instanceId);
-						s.licenseKey = s.instanceId = s.licenseEmail = s.licensePlan = "";
-						await this.plugin.saveSettings();
-						this.display();
-					}),
+					b.setButtonText("Deactivate on this device").onClick(() => void this.deactivate()),
 				);
 		} else {
 			box.createEl("p", {
@@ -672,7 +675,7 @@ class TapescriptSettingTab extends PluginSettingTab {
 					b
 						.setButtonText("Activate")
 						.setCta()
-						.onClick(async () => {
+						.onClick(() => void (async () => {
 							if (!key) return;
 							b.setDisabled(true);
 							try {
@@ -688,7 +691,7 @@ class TapescriptSettingTab extends PluginSettingTab {
 								new Notice((e as Error).message);
 								b.setDisabled(false);
 							}
-						}),
+						})()),
 				);
 			new Setting(containerEl).setName("Get E:LAB Pro").addButton((b) => b.setButtonText("See plans").onClick(() => window.open(BUY_URL)));
 		}

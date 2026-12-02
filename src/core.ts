@@ -288,7 +288,7 @@ export function transcriptText(note: string): string {
 		.trim();
 }
 
-export function parseProtocolParams(p: Record<string, string>): { file: string; t: number } | null {
+export function parseProtocolParams(p: { [k: string]: string }): { file: string; t: number } | null {
 	if (!p.file) return null;
 	return { file: p.file, t: parseTime(p.t) ?? 0 };
 }
