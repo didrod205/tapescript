@@ -1,7 +1,7 @@
 {
   "id": "tapescript",
   "name": "Tapescript",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minAppVersion": "1.7.2",
   "description": "Record voice notes and meetings, drop clickable timestamps while you listen or record, and replay any moment. Optional Pro transcription and AI summaries.",
   "author": "E:LAB",
