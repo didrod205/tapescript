@@ -1,0 +1,135 @@
+.tapescript-status {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.tapescript-dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--color-red);
+	animation: tapescript-pulse 1.4s ease-in-out infinite;
+}
+.tapescript-dot.is-paused {
+	background: var(--text-faint);
+	animation: none;
+}
+@keyframes tapescript-pulse {
+	50% { opacity: 0.35; }
+}
+.tapescript-time {
+	font-variant-numeric: tabular-nums;
+	min-width: 38px;
+}
+.tapescript-sbtn {
+	display: inline-flex;
+	cursor: var(--cursor);
+	color: var(--text-muted);
+}
+.tapescript-sbtn:hover {
+	color: var(--text-normal);
+}
+.tapescript-sbtn .svg-icon {
+	width: 14px;
+	height: 14px;
+}
+.tapescript-player {
+	padding: 16px;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+.tapescript-title {
+	font-weight: var(--font-semibold);
+	color: var(--text-normal);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.tapescript-player audio {
+	display: none;
+}
+.tapescript-player input.tapescript-seek {
+	width: 100%;
+	margin: 0;
+}
+.tapescript-clock {
+	font-variant-numeric: tabular-nums;
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+	text-align: center;
+}
+.tapescript-controls {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 8px;
+}
+.tapescript-btn {
+	min-width: 40px;
+	height: 36px;
+}
+.tapescript-btn.mod-cta {
+	min-width: 52px;
+}
+.tapescript-speed {
+	font-variant-numeric: tabular-nums;
+}
+.tapescript-actions {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-top: 4px;
+}
+.tapescript-action {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 8px;
+	width: 100%;
+	height: auto;
+	padding: 8px 10px;
+}
+.tapescript-action-icon {
+	display: inline-flex;
+	color: var(--text-muted);
+}
+.tapescript-pro-badge {
+	margin-left: auto;
+	font-size: 10px;
+	font-weight: var(--font-bold);
+	letter-spacing: 0.04em;
+	padding: 1px 6px;
+	border-radius: var(--radius-s);
+	color: var(--text-on-accent);
+	background: var(--interactive-accent);
+}
+.tapescript-hint,
+.tapescript-muted {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-faint);
+}
+.tapescript-progress {
+	height: 6px;
+	border-radius: 3px;
+	background: var(--background-modifier-border);
+	overflow: hidden;
+	margin: 10px 0 4px;
+}
+.tapescript-progress-bar {
+	height: 100%;
+	width: 0;
+	background: var(--interactive-accent);
+	transition: width 0.3s ease;
+}
+.tapescript-upgrade ul {
+	padding-left: 20px;
+}
+.tapescript-pro-box {
+	padding: 4px 0;
+	color: var(--text-muted);
+}
+.tapescript-pro-box p {
+	font-size: var(--font-ui-small);
+	margin: 0 0 6px;
+}
