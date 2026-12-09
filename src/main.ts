@@ -3,7 +3,7 @@ import {
 	DEFAULT_SETTINGS, Segment, Stopwatch, TapescriptSettings, extensionForMime, formatTime, insertSummary, isAudioExtension, mergeSegments,
 	normalizeFolder, parseProtocolParams, recordingPath, summaryMarkdown, timestampLink, transcriptMarkdown, transcriptPathFor, transcriptText,
 } from "./core";
-import { BUY_URL, ProError, activateLicense, deactivateLicense, summarizeText, transcribeChunk } from "./pro";
+import { Auth, ProError, TRIAL_AUDIO_SECONDS, TRIAL_SUMMARIES, activateLicense, buyUrl, deactivateLicense, newTrialId, summarizeText, transcribeChunk, trialStatus, utcDay } from "./pro";
 import { prepareChunks } from "./audio";
 
 const VIEW_TYPE = "tapescript-player";
@@ -92,8 +92,44 @@ export default class TapescriptPlugin extends Plugin {
 		return !!(this.settings.licenseKey && this.settings.instanceId);
 	}
 
+	/** Free trial left today (UTC), as last reported by the server. */
+	get trialAudioLeft(): number {
+		return this.settings.trialDay === utcDay() ? this.settings.trialAudioLeft : TRIAL_AUDIO_SECONDS;
+	}
+	get trialSummariesLeft(): number {
+		return this.settings.trialDay === utcDay() ? this.settings.trialSummariesLeft : TRIAL_SUMMARIES;
+	}
+
+	trialText(): string {
+		const m = Math.floor(this.trialAudioLeft / 60);
+		const n = this.trialSummariesLeft;
+		return `Free trial today: ${m} min of transcription and ${n} summar${n === 1 ? "y" : "ies"} left`;
+	}
+
+	auth(): Auth {
+		const s = this.settings;
+		return this.isPro ? { key: s.licenseKey, instanceId: s.instanceId } : { trialId: s.trialId };
+	}
+
+	async setTrial(audio?: number, summaries?: number) {
+		const s = this.settings;
+		if (s.trialDay !== utcDay()) {
+			s.trialDay = utcDay();
+			s.trialAudioLeft = TRIAL_AUDIO_SECONDS;
+			s.trialSummariesLeft = TRIAL_SUMMARIES;
+		}
+		if (audio !== undefined) s.trialAudioLeft = Math.max(0, audio);
+		if (summaries !== undefined) s.trialSummariesLeft = Math.max(0, summaries);
+		await this.saveSettings();
+		this.player()?.updateTrial();
+	}
+
 	async loadSettings() {
 		this.settings = { ...DEFAULT_SETTINGS, ...((await this.loadData()) as Partial<TapescriptSettings> | null) };
+		if (!this.settings.trialId) {
+			this.settings.trialId = newTrialId();
+			await this.saveData(this.settings);
+		}
 	}
 	async saveSettings() {
 		await this.saveData(this.settings);
@@ -209,12 +245,15 @@ export default class TapescriptPlugin extends Plugin {
 	}
 
 	// ---------- Pro ----------
-	upgrade(reason: string) {
-		new UpgradeModal(this.app, this, reason).open();
+	upgrade(reason: string, from = "button") {
+		new UpgradeModal(this.app, this, reason, from).open();
 	}
 
 	handleProError(e: unknown) {
-		if (e instanceof ProError && e.status === 429) {
+		if (e instanceof ProError && e.status === 429 && (e.limit === "trial" || e.limit === "trial_busy")) {
+			if (e.limit === "trial" && e.trial) void (e.trial.kind === "audio" ? this.setTrial(e.trial.remaining) : this.setTrial(undefined, e.trial.remaining));
+			this.upgrade(e.message + " Recording, timestamps and the player stay free.", "limit");
+		} else if (e instanceof ProError && e.status === 429) {
 			new InfoModal(this.app, "Daily limit reached", e.message + " Your notes and recordings are not affected.").open();
 		} else if (e instanceof ProError && e.status === 401) {
 			new InfoModal(this.app, "E:LAB Pro needs attention", e.message, () => this.openSettings()).open();
@@ -251,8 +290,8 @@ export default class TapescriptPlugin extends Plugin {
 	}
 
 	async transcribe(file: TFile) {
-		if (!this.isPro) {
-			this.upgrade("Transcription runs on our server, so it is part of E:LAB Pro. Recording, timestamps and the player stay free.");
+		if (!this.isPro && this.trialAudioLeft <= 0) {
+			this.upgrade(`You have used today's free transcription (${TRIAL_AUDIO_SECONDS / 60} minutes). It comes back tomorrow (midnight UTC). E:LAB Pro transcribes up to 3 hours a day. Recording, timestamps and the player stay free.`, "limit");
 			return;
 		}
 		const modal = new ProgressModal(this.app, `Transcribing ${file.name}`);
@@ -260,6 +299,19 @@ export default class TapescriptPlugin extends Plugin {
 		try {
 			modal.set("Preparing audio…", 0);
 			const { duration, chunks } = await prepareChunks(await this.app.vault.readBinary(file));
+			if (!this.isPro) {
+				const st = await trialStatus(this.settings.trialId);
+				if (st?.audio) await this.setTrial(st.audio.remaining, st.ai?.remaining);
+				const left = this.trialAudioLeft;
+				if (duration > left + 5) {
+					modal.close();
+					this.upgrade(
+						`This recording is ${formatTime(duration)} long. The free trial covers ${Math.floor(left / 60)} min ${Math.floor(left % 60)} s of transcription today (${TRIAL_AUDIO_SECONDS / 60} minutes a day). E:LAB Pro transcribes up to 3 hours a day.`,
+						"length",
+					);
+					return;
+				}
+			}
 			const results: { offset: number; segments: Segment[] }[] = [];
 			let language: string | null = null;
 			for (let i = 0; i < chunks.length; i++) {
@@ -268,12 +320,13 @@ export default class TapescriptPlugin extends Plugin {
 				modal.set(`Transcribing ${formatTime(c.offset)} of ${formatTime(duration)}`, i / chunks.length);
 				let r;
 				try {
-					r = await transcribeChunk(this.settings.licenseKey, this.settings.instanceId, c.base64, this.settings.language);
+					r = await transcribeChunk(this.auth(), c.base64, this.settings.language);
 				} catch (e) {
 					if (!(e instanceof ProError) || e.status !== 503) throw e;
 					await sleep(4000);
-					r = await transcribeChunk(this.settings.licenseKey, this.settings.instanceId, c.base64, this.settings.language);
+					r = await transcribeChunk(this.auth(), c.base64, this.settings.language);
 				}
+				if (r.trial) await this.setTrial(r.trial.remaining);
 				language = language ?? r.language;
 				results.push({ offset: c.offset, segments: r.segments });
 			}
@@ -299,8 +352,8 @@ export default class TapescriptPlugin extends Plugin {
 			new Notice("Open a transcript note first.");
 			return;
 		}
-		if (!this.isPro) {
-			this.upgrade("Summaries are written by AI on our server, so they are part of E:LAB Pro.");
+		if (!this.isPro && this.trialSummariesLeft <= 0) {
+			this.upgrade(`You have used today's free summaries (${TRIAL_SUMMARIES}). They come back tomorrow (midnight UTC). E:LAB Pro gives you up to 150 AI requests a day.`, "limit");
 			return;
 		}
 		const text = transcriptText(await this.app.vault.read(f));
@@ -310,7 +363,8 @@ export default class TapescriptPlugin extends Plugin {
 		}
 		const n = new Notice("Tapescript: writing summary…", 0);
 		try {
-			const r = await summarizeText(this.settings.licenseKey, this.settings.instanceId, text);
+			const r = await summarizeText(this.auth(), text);
+			if (r.trial) await this.setTrial(undefined, r.trial.remaining);
 			await this.app.vault.process(f, (s) => insertSummary(s, summaryMarkdown(r)));
 			new Notice("Summary added.");
 		} catch (e) {
@@ -384,6 +438,15 @@ class PlayerView extends ItemView {
 	private playBtn!: HTMLElement;
 	private speedBtn!: HTMLElement;
 	private speed = 0;
+	private trialEl: HTMLElement | null = null;
+
+	updateTrial() {
+		if (!this.trialEl) return;
+		this.trialEl.empty();
+		if (this.plugin.isPro) return;
+		this.trialEl.setText(this.plugin.trialText() + " · ");
+		this.trialEl.createEl("a", { text: "Get E:LAB Pro", href: buyUrl("player") });
+	}
 
 	constructor(leaf: WorkspaceLeaf, private plugin: TapescriptPlugin) {
 		super(leaf);
@@ -441,6 +504,8 @@ class PlayerView extends ItemView {
 		act("flag", "Insert timestamp into note", () => this.plugin.insertTimestamp());
 		act("file-text", "Transcribe with timestamps", () => this.file && void this.plugin.transcribe(this.file), true);
 		act("sparkles", "Summarize transcript", () => void this.plugin.summarizeActive(), true);
+		this.trialEl = c.createDiv({ cls: "tapescript-trial" });
+		this.updateTrial();
 
 		c.createDiv({
 			cls: "tapescript-hint",
@@ -518,12 +583,12 @@ class ProgressModal extends Modal {
 }
 
 class UpgradeModal extends Modal {
-	constructor(app: App, private plugin: TapescriptPlugin, private reason: string) {
+	constructor(app: App, private plugin: TapescriptPlugin, private reason: string, private from = "button") {
 		super(app);
 	}
 	onOpen() {
 		const c = this.contentEl;
-		this.titleEl.setText("This is an E:LAB Pro feature");
+		this.titleEl.setText(this.from === "limit" ? "Free trial used up for today" : this.from === "length" ? "Longer than today's free trial" : "This is an E:LAB Pro feature");
 		c.addClass("tapescript-upgrade");
 		c.createEl("p", { text: this.reason });
 		const ul = c.createEl("ul");
@@ -543,7 +608,7 @@ class UpgradeModal extends Modal {
 					.setButtonText("Get E:LAB Pro")
 					.setCta()
 					.onClick(() => {
-						window.open(BUY_URL);
+						window.open(buyUrl(this.from));
 						this.close();
 					}),
 			);
@@ -665,6 +730,7 @@ class TapescriptSettingTab extends PluginSettingTab {
 			box.createEl("p", {
 				text: "Recording, timestamps and the player are free forever. Pro adds transcription and AI summaries, which run on our server (Cloudflare). One E:LAB Pro key also unlocks Vault Tidy Pro, and future E:LAB plugins.",
 			});
+			box.createEl("p", { cls: "tapescript-trial", text: `${this.plugin.trialText()} (no key needed, resets at midnight UTC).` });
 			box.createEl("p", { cls: "tapescript-muted", text: "$4/month or $29/year · 30-day money-back guarantee · Already have a Vault Tidy Pro key? It works here too." });
 			let key = "";
 			new Setting(containerEl)
@@ -693,7 +759,7 @@ class TapescriptSettingTab extends PluginSettingTab {
 							}
 						})()),
 				);
-			new Setting(containerEl).setName("Get E:LAB Pro").addButton((b) => b.setButtonText("See plans").onClick(() => window.open(BUY_URL)));
+			new Setting(containerEl).setName("Get E:LAB Pro").addButton((b) => b.setButtonText("See plans").onClick(() => window.open(buyUrl("settings"))));
 		}
 	}
 }

@@ -24,6 +24,10 @@ export interface TapescriptSettings {
 	instanceId: string;
 	licenseEmail: string;
 	licensePlan: string;
+	trialId: string;
+	trialDay: string;
+	trialAudioLeft: number;
+	trialSummariesLeft: number;
 }
 
 export const DEFAULT_SETTINGS: TapescriptSettings = {
@@ -36,6 +40,10 @@ export const DEFAULT_SETTINGS: TapescriptSettings = {
 	instanceId: "",
 	licenseEmail: "",
 	licensePlan: "",
+	trialId: "",
+	trialDay: "",
+	trialAudioLeft: 600,
+	trialSummariesLeft: 2,
 };
 
 export const AUDIO_EXTENSIONS = ["webm", "m4a", "mp3", "wav", "ogg", "oga", "opus", "flac", "aac", "mp4", "3gp"];
