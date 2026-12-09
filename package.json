@@ -1,6 +1,6 @@
 {
   "name": "tapescript",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Voice notes with clickable timestamps and optional transcription.",
   "main": "main.js",
   "scripts": {

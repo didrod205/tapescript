@@ -18,8 +18,11 @@ Record from the status bar, drop a timestamp into your note whenever something i
 - **Transcribe with timestamps.** Every paragraph of the transcript starts with a clickable timestamp, so you can jump from text to audio. No API key, nothing to install. About 30 seconds for a 4 minute recording.
 - **Summarize.** One command adds a summary, the decisions that were made and a checklist of action items above the transcript.
 - 3 hours of audio per day, 16 languages or auto-detect.
+- **Free daily trial, no key needed:** 10 minutes of transcription and 2 summaries a day. The player and the settings show what is left, and it resets at midnight UTC. When a recording is longer than what is left, or the trial is used up, Tapescript shows a dialog where you can get Pro or enter a key.
 
 ![Transcript with summary and action items](docs/transcript.png)
+
+![Free trial counter in the player](docs/trial.png)
 
 E:LAB Pro is one subscription for all E:LAB plugins: the same key unlocks Pro in Tapescript and in [Vault Tidy](https://github.com/didrod205/vault-tidy) (AI tag cleanup). $4/month or $29/year, 30-day money-back guarantee. [See plans](https://vault-tidy.elab-studio.com/#pricing). If you already have a Vault Tidy Pro key, paste it in Settings → Tapescript.
 
@@ -34,15 +37,17 @@ Pro: open the audio file (or a note that embeds it) and run **Tapescript: Transc
 
 ## Network use and privacy
 
-The free features make no network requests.
+Disclosures required by Obsidian's developer policies:
 
-Pro features need an internet connection and a license key:
-
-- **Transcribe** decodes the audio on your device, converts it to 16 kHz mono and sends it in 2 minute pieces to our API at `vault-tidy.elab-studio.com`, which runs on Cloudflare. Speech recognition is done by Cloudflare Workers AI (Whisper). Audio is processed and not stored.
-- **Summarize** sends the transcript text (without links) to the same API, where it is processed by Workers AI. It is not stored or used for training.
+- **Payment:** transcription and summaries need a paid E:LAB Pro key after the free daily trial. Recording, timestamps and the player are free.
+- **The free features make no network requests.**
+- **Transcribe (Pro or free trial)** decodes the audio on your device, converts it to 16 kHz mono and sends it in 2 minute pieces to our API at `vault-tidy.elab-studio.com`, which runs on Cloudflare. Speech recognition is done by Cloudflare Workers AI (Whisper). Audio is processed and not stored.
+- **Summarize (Pro or free trial)** sends the transcript text (without links) to the same API, where it is processed by Workers AI. It is not stored or used for training.
+- **Free trial:** trial requests carry a random install ID that Tapescript creates on first start and keeps in its plugin data; it is not linked to you. Right before a trial transcription the plugin asks the server how much trial time is left. To enforce the daily limit the server keeps a per-day counter for that ID and for a one-way hash of your IP address; these counters hold no content and are deleted after 2 days.
 - **License activation** sends your key and a device name. We keep a daily usage counter per license.
+- **"Get E:LAB Pro" links** open `vault-tidy.elab-studio.com/pro?src=tapescript&from=<place>` in your browser. The server counts clicks per day by plugin and link place only (no IP, no ID), then forwards you to the pricing page.
 
-Payments are handled by Paddle.com (Merchant of Record). There is no telemetry, analytics or advertising in the plugin. Full policy: https://vault-tidy.elab-studio.com/privacy/
+Payments are handled by Paddle.com (Merchant of Record). There is no telemetry, analytics, advertising or background request in the plugin. Full policy: https://vault-tidy.elab-studio.com/privacy/
 
 ## Install
 

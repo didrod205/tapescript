@@ -133,3 +133,5 @@
 	font-size: var(--font-ui-small);
 	margin: 0 0 6px;
 }
+.tapescript-trial { font-size: var(--font-ui-small); color: var(--text-accent); margin: 8px 0; }
+.tapescript-trial:empty { display: none; }
