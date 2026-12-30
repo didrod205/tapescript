@@ -1,6 +1,6 @@
 # Tapescript
 
-Voice notes and meeting recordings for Obsidian, with timestamps you can click.
+Voice notes and meeting recordings for Obsidian, with timestamps you can click. Pro turns them into transcripts and meeting summaries; **free to try: 10 minutes a day, no key and no card.**
 
 Record from the status bar, drop a timestamp into your note whenever something important is said, and later click that timestamp to hear the exact moment again. It also works for audio you already have: open any recording or podcast in the player and mark moments while you listen.
 
@@ -13,7 +13,7 @@ Record from the status bar, drop a timestamp into your note whenever something i
 - **Player** in the sidebar with skip back/forward, playback speed (0.75x to 2x) and a seek bar. Right-click any audio file and choose "Open in Tapescript player".
 - Works on desktop and mobile. Nothing leaves your device.
 
-## Pro features (E:LAB Pro)
+## Pro: transcripts and summaries
 
 - **Transcribe with timestamps.** Every paragraph of the transcript starts with a clickable timestamp, so you can jump from text to audio. No API key, nothing to install. About 30 seconds for a 4 minute recording.
 - **Summarize.** One command adds a summary, the decisions that were made and a checklist of action items above the transcript.
@@ -24,7 +24,18 @@ Record from the status bar, drop a timestamp into your note whenever something i
 
 ![Free trial counter in the player](docs/trial.png)
 
-E:LAB Pro is one subscription for all E:LAB plugins: the same key unlocks Pro in Tapescript and in [Vault Tidy](https://github.com/didrod205/vault-tidy) (AI tag cleanup). $4/month or $29/year, 30-day money-back guarantee. [See plans](https://vault-tidy.elab-studio.com/#pricing). If you already have a Vault Tidy Pro key, paste it in Settings → Tapescript.
+## Plans
+
+| | Free | Pro |
+|---|---|---|
+| Recording, timestamps, player | Yes | Yes |
+| Transcription and AI summaries | 10 min and 2 summaries a day | 3 hours a day |
+| Pro in [Vault Tidy](https://github.com/didrod205/vault-tidy), [Tighten](https://github.com/didrod205/tighten), [Paste Kit](https://github.com/didrod205/paste-kit) and [Mindline](https://github.com/didrod205/mindline) | | Included |
+| Price | $0 | $29/year ($2.42 a month) or $4/month |
+
+**[See Tapescript Pro](https://vault-tidy.elab-studio.com/pro?src=tapescript&from=readme)**. 30-day money-back guarantee, cancel anytime, and your key appears right after checkout. The checkout lists it as "Vault Tidy Pro": that is the same key.
+
+If you already have a Vault Tidy Pro key, paste it in Settings → Tapescript.
 
 ## Usage
 
@@ -45,7 +56,7 @@ Disclosures required by Obsidian's developer policies:
 - **Summarize (Pro or free trial)** sends the transcript text (without links) to the same API, where it is processed by Workers AI. It is not stored or used for training.
 - **Free trial:** trial requests carry a random install ID that Tapescript creates on first start and keeps in its plugin data; it is not linked to you. Right before a trial transcription the plugin asks the server how much trial time is left. To enforce the daily limit the server keeps a per-day counter for that ID and for a one-way hash of your IP address; these counters hold no content and are deleted after 2 days.
 - **License activation** sends your key and a device name. We keep a daily usage counter per license.
-- **"Get E:LAB Pro" links** open `vault-tidy.elab-studio.com/pro?src=tapescript&from=<place>` in your browser. The server counts clicks per day by plugin and link place only (no IP, no ID), then forwards you to the pricing page.
+- **Pro links** open `vault-tidy.elab-studio.com/pro?src=tapescript&from=<place>` in your browser. The server counts clicks per day by plugin and link place only (no IP, no ID), then forwards you to the Tapescript Pro page. That page counts visits and plan clicks the same way, as daily totals only.
 
 Payments are handled by Paddle.com (Merchant of Record). There is no telemetry, analytics, advertising or background request in the plugin. Full policy: https://vault-tidy.elab-studio.com/privacy/
 
