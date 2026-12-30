@@ -445,7 +445,7 @@ class PlayerView extends ItemView {
 		this.trialEl.empty();
 		if (this.plugin.isPro) return;
 		this.trialEl.setText(this.plugin.trialText() + " · ");
-		this.trialEl.createEl("a", { text: "Get E:LAB Pro", href: buyUrl("player") });
+		this.trialEl.createEl("a", { text: "Get 3 hours a day with Pro", href: buyUrl("player") });
 	}
 
 	constructor(leaf: WorkspaceLeaf, private plugin: TapescriptPlugin) {
@@ -592,10 +592,10 @@ class UpgradeModal extends Modal {
 		c.addClass("tapescript-upgrade");
 		c.createEl("p", { text: this.reason });
 		const ul = c.createEl("ul");
-		["Transcripts with clickable timestamps, no API key needed", "AI summary, decisions and action items", "Up to 3 hours of audio a day", "The same key also unlocks Vault Tidy Pro (AI tag cleanup)"].forEach((t) =>
+		["Transcripts with clickable timestamps, no API key needed", "AI summary, decisions and action items", "Up to 3 hours of audio a day", "The same key also unlocks Pro in Vault Tidy, Tighten, Paste Kit and Mindline"].forEach((t) =>
 			ul.createEl("li", { text: t }),
 		);
-		c.createEl("p", { cls: "tapescript-muted", text: "E:LAB Pro is $4/month or $29/year. One key works in every E:LAB plugin. 30-day money-back guarantee." });
+		c.createEl("p", { cls: "tapescript-muted", text: "$29/year ($2.42 a month) or $4/month. 30-day money-back guarantee, cancel anytime. Your key appears right after checkout." });
 		new Setting(c)
 			.addButton((b) =>
 				b.setButtonText("I have a key").onClick(() => {
@@ -605,7 +605,7 @@ class UpgradeModal extends Modal {
 			)
 			.addButton((b) =>
 				b
-					.setButtonText("Get E:LAB Pro")
+					.setButtonText("See plans")
 					.setCta()
 					.onClick(() => {
 						window.open(buyUrl(this.from));
@@ -728,10 +728,10 @@ class TapescriptSettingTab extends PluginSettingTab {
 				);
 		} else {
 			box.createEl("p", {
-				text: "Recording, timestamps and the player are free forever. Pro adds transcription and AI summaries, which run on our server (Cloudflare). One E:LAB Pro key also unlocks Vault Tidy Pro, and future E:LAB plugins.",
+				text: "Recording, timestamps and the player are free forever. Pro adds transcription and AI summaries, which run on our server (Cloudflare). One E:LAB Pro key also unlocks Pro in Vault Tidy, Tighten, Paste Kit and Mindline.",
 			});
 			box.createEl("p", { cls: "tapescript-trial", text: `${this.plugin.trialText()} (no key needed, resets at midnight UTC).` });
-			box.createEl("p", { cls: "tapescript-muted", text: "$4/month or $29/year · 30-day money-back guarantee · Already have a Vault Tidy Pro key? It works here too." });
+			box.createEl("p", { cls: "tapescript-muted", text: "$29/year ($2.42 a month) or $4/month · 30-day money-back guarantee · Already have a Vault Tidy Pro key? It works here too." });
 			let key = "";
 			new Setting(containerEl)
 				.setName("License key")
